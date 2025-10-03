@@ -1,7 +1,7 @@
-use std::fmt::format;
 use std::iter::Peekable;
 use std::str::CharIndices;
 
+#[derive(Hash, Eq, PartialEq, Clone)]
 pub enum Expr {
     Function {
         param: String,
@@ -30,6 +30,12 @@ impl std::fmt::Display for Expr {
     }
 }
 
+impl std::fmt::Debug for Expr {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "{}", self.display_numbering())
+    }
+}
+
 impl Expr {
     pub fn parse(input: &str) -> Result<Expr, String> {
         let tokenizer = ExprLexer::new(input);
@@ -47,19 +53,19 @@ impl Expr {
         match self {
             Expr::Function { param, body } => {
                 let (body, next_index) = body.display_numbering_internal(index + 1);
-                (format!("[λ{param}. {body}]{}", Expr::to_superscript(index)),next_index)
+                (format!("[λ{param}. {body}]{}", Expr::display_superscript(index)),next_index)
             }
             Expr::Application { func, arg } => {
                 let (func, func_index) = func.display_numbering_internal(index + 1);
                 let (arg, arg_index) = arg.display_numbering_internal(func_index + 1);
-                (format!("[{func} {arg}]{}", Expr::to_superscript(index)), arg_index)
+                (format!("[{func} {arg}]{}", Expr::display_superscript(index)), arg_index)
             }
-            Expr::Variable(name) => (format!("[{name}]{}", Expr::to_superscript(index)), index + 1),
-            Expr::Number(num) => (format!("[{num}]{}", Expr::to_superscript(index)), index + 1),
+            Expr::Variable(name) => (format!("[{name}]{}", Expr::display_superscript(index)), index + 1),
+            Expr::Number(num) => (format!("[{num}]{}", Expr::display_superscript(index)), index + 1),
         }
     }
     
-    fn to_superscript(mut index: usize) -> String {
+    fn display_superscript(mut index: usize) -> String {
         let mut digits = Vec::new();
         if index == 0 {
             return String::from("⁰");
@@ -172,6 +178,51 @@ impl Expr {
             },
             _ => return Err(String::from("Unexpected token")),
         }
+    }
+    
+    fn preorder_traversal(&self, index: usize) -> Option<&Self> {
+        let (index, value) = self.preorder_traversal_internal(index);
+        if index != 0 {
+            return None;
+        }
+        Some(value)
+    }
+    
+    fn preorder_traversal_internal(&self, index: usize) -> (usize, &Self) {
+        if index == 0 {
+            return (0, self);
+        }
+        match self {
+            Expr::Function { body, .. } => {
+                body.preorder_traversal_internal(index - 1)
+            }
+            Expr::Application { func, arg } => {
+                let (next_index, value) = func.preorder_traversal_internal(index - 1);
+                if next_index == 0 {
+                    return (0, value);
+                }
+                arg.preorder_traversal_internal(next_index - 1)
+            }
+            expr => (index - 1, expr),
+        }
+    }
+    
+    pub fn find_preorder_traversal(&self, value: &Expr) -> Option<usize> {
+        let mut index = 0;
+        while let Some(expr) = self.preorder_traversal(index) {
+            if *expr == *value {
+                return Some(index);
+            }
+            index += 1;
+        }
+        None
+    }
+}
+
+impl std::ops::Index<usize> for Expr {
+    type Output = Expr;
+    fn index(&self, index: usize) -> &Self::Output {
+        self.preorder_traversal(index).expect("index out of bounds")
     }
 }
 
