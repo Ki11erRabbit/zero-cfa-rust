@@ -192,12 +192,10 @@ impl Solver {
                         for value in cache.get(&arg_index).unwrap_or(&HashSet::new()).clone() {
                             let body_index = self.expr.find_preorder_traversal(&body).unwrap();
                             reachable.insert(body_index);
-                            if environment.get(&param).unwrap_or(&HashSet::new()).contains(&value) {
-                                let empty = HashSet::new();
-                                let cache_at_body = cache.get(&body_index).unwrap_or(&empty);
-                                
-                                cache.insert(r, cache_at_body.clone());
-                            }
+                            let empty = HashSet::new();
+                            let cache_at_body = cache.get(&body_index).unwrap_or(&empty);
+
+                            cache.insert(r, cache_at_body.clone());
                             let hash_set = HashSet::from_iter([value.clone()]);
                             environment.insert(param.clone(), hash_set);
                         }
