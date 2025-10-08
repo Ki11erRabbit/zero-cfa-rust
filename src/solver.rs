@@ -175,23 +175,33 @@ impl Solver {
                 }
                 Expr::Application { func, arg } => {
                     reachable.insert(r);
-                    let func_index = r + 1;
+                    let func_index = self.expr.find_preorder_traversal(func).unwrap();//r + 1;
                     let arg_index = self.expr.find_preorder_traversal(arg).unwrap();
-                    if let Some(_) = cache.get(&func_index) {
+                    reachable.insert(func_index);
+                    /*if let Some(_) = cache.get(&func_index) {
                         reachable.insert(arg_index);
-                    }
-                    for lambda_value in cache.get(&func_index).unwrap_or(&HashSet::new()) {
+                    }*/
+                    /*let mut lambda_values = HashSet::new();
+                    lambda_values.insert(Value::Function((**func).clone()));*/
+                    
+                    for lambda_value in cache.get(&func_index).unwrap_or(&HashSet::new()).clone() {
+                        reachable.insert(arg_index);
                         let Value::Function(Expr::Function { param, body }) = lambda_value else {
                             continue;
                         };
-                        for value in cache.get(&arg_index).unwrap_or(&HashSet::new()) {
+                        for value in cache.get(&arg_index).unwrap_or(&HashSet::new()).clone() {
+                            let body_index = self.expr.find_preorder_traversal(&body).unwrap();
+                            reachable.insert(body_index);
+                            if environment.get(&param).unwrap_or(&HashSet::new()).contains(&value) {
+                                let empty = HashSet::new();
+                                let cache_at_body = cache.get(&body_index).unwrap_or(&empty);
+                                
+                                cache.insert(r, cache_at_body.clone());
+                            }
                             let hash_set = HashSet::from_iter([value.clone()]);
                             environment.insert(param.clone(), hash_set);
-                            reachable.insert(self.expr.find_preorder_traversal(body).unwrap());
                         }
                     }
-                    reachable.insert(func_index);
-                    reachable.insert(arg_index);
                 }
             }
         }
