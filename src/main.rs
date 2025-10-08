@@ -10,6 +10,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut input = String::new();
     std::io::stdin().read_line(&mut input)?;
     let expr = Expr::parse(&input)?;
+    println!("{}\n", expr);
     let solver = Solver::new(expr);
     solver.solve();
     Ok(())

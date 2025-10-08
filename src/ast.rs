@@ -57,7 +57,7 @@ impl Expr {
             }
             Expr::Application { func, arg } => {
                 let (func, func_index) = func.display_numbering_internal(index + 1);
-                let (arg, arg_index) = arg.display_numbering_internal(func_index + 1);
+                let (arg, arg_index) = arg.display_numbering_internal(func_index);
                 (format!("[{func} {arg}]{}", Expr::display_superscript(index)), arg_index)
             }
             Expr::Variable(name) => (format!("[{name}]{}", Expr::display_superscript(index)), index + 1),
@@ -201,7 +201,7 @@ impl Expr {
                 if next_index == 0 {
                     return (0, value);
                 }
-                arg.preorder_traversal_internal(next_index - 1)
+                arg.preorder_traversal_internal(next_index)
             }
             expr => (index - 1, expr),
         }
@@ -288,13 +288,14 @@ impl<'a> Iterator for ExprLexer<'a> {
                     while let Some((next, c)) = self.chars.peek() {
                         let c = *c;
                         let next = *next;
+                        end = next;
                         if c.is_alphabetic() {
                             self.chars.next();
                         } else {
                             break;
                         }
                     }
-                    let str = &self.input[start..end+1];
+                    let str = &self.input[start..end];
                     return Some(Token::Identifier(str.to_string()));
                 }
             }

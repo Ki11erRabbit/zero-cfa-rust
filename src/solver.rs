@@ -129,7 +129,8 @@ impl Solver {
                 environment = new_environment;
             }
             iteration += 1;
-            
+
+            println!("Pass {}:", iteration);
             self.print_state(iteration, &reachable, &cache, &environment);
             if should_break {
                 break;
